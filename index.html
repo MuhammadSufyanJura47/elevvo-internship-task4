@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Personal Blog</title>
+  <style>
+    :root{
+      /* New color scheme: “Aurora Glass” */
+      --bg0: #070A12;
+      --bg1: #0B1022;
+      --glass: rgba(255,255,255,.07);
+      --glass2: rgba(255,255,255,.10);
+      --stroke: rgba(255,255,255,.14);
+
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.70);
+
+      --a1: #6D5EF7;   /* violet */
+      --a2: #00D4FF;   /* cyan */
+      --a3: #2EF2A1;   /* green */
+      --a4: #FF4FD8;   /* pink */
+
+      --shadow: 0 26px 70px rgba(0,0,0,.45);
+      --radius: 20px;
+      --max: 1160px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 650px at 18% 8%, rgba(109,94,247,.25), transparent 60%),
+        radial-gradient(900px 650px at 80% 18%, rgba(0,212,255,.18), transparent 55%),
+        radial-gradient(900px 650px at 50% 92%, rgba(255,79,216,.14), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    /* Three canvas background */
+    #bg{
+      position: fixed;
+      inset: 0;
+      width:100%;
+      height:100%;
+      display:block;
+      z-index: -3;
+    }
+
+    /* soft grain + vignette */
+    .fx{
+      position: fixed;
+      inset: 0;
+      pointer-events:none;
+      z-index: -2;
+      background:
+        radial-gradient(1200px 700px at 50% 30%, transparent 55%, rgba(0,0,0,.60) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+      opacity: .35;
+    }
+
+    .wrap{
+      width:min(var(--max), 92vw);
+      margin:0 auto;
+      padding: 22px 0 76px;
+    }
+
+    /* Header */
+    header{
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(to bottom, rgba(7,10,18,.86), rgba(7,10,18,.48));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .hero{
+      width:min(var(--max), 92vw);
+      margin:0 auto;
+      padding: 18px 0 12px;
+      display:flex;
+      align-items:flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand{
+      display:flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pill{
+      width: fit-content;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      box-shadow: 0 14px 40px rgba(0,0,0,.30);
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: .2px;
+    }
+    .spark{
+      width: 10px; height:10px;
+      border-radius: 50%;
+      background: conic-gradient(from 120deg, var(--a2), var(--a1), var(--a4), var(--a3), var(--a2));
+      box-shadow: 0 0 24px rgba(0,212,255,.35);
+    }
+
+    .brand h1{
+      margin:0;
+      font-size: clamp(22px, 2.6vw, 34px);
+      line-height: 1.05;
+      letter-spacing: .3px;
+    }
+    .brand h1 span{
+      background: linear-gradient(90deg, rgba(255,255,255,.92), rgba(255,255,255,.74));
+      -webkit-background-clip:text;
+      background-clip:text;
+      color: transparent;
+    }
+
+    .brand p{
+      margin:0;
+      color: var(--muted);
+      max-width: 56ch;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .miniStats{
+      display:flex;
+      gap:10px;
+      flex-wrap: wrap;
+      align-items:center;
+      justify-content: flex-end;
+    }
+    .stat{
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      min-width: 150px;
+    }
+    .stat .k{
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .stat .v{
+      margin-top: 4px;
+      font-size: 13px;
+      color: rgba(255,255,255,.88);
+    }
+
+    /* Controls */
+    .controls{
+      width:min(var(--max), 92vw);
+      margin: 0 auto;
+      padding: 10px 0 16px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .row{
+      display:flex;
+      align-items:center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input, .select, .btn{
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      border-radius: 999px;
+      padding: 10px 12px;
+      outline: none;
+      transition: transform .16s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .input{
+      min-width: 280px;
+      padding-left: 38px;
+      background-image: radial-gradient(circle at 18px 50%, rgba(0,212,255,.95) 0 2px, transparent 3px);
+      background-repeat: no-repeat;
+      background-position: 12px 50%;
+    }
+    .input:focus, .select:focus{
+      border-color: rgba(0,212,255,.45);
+      box-shadow: 0 0 0 6px rgba(0,212,255,.12);
+      background: rgba(255,255,255,.075);
+      transform: translateY(-1px);
+    }
+
+    .btn{
+      cursor:pointer;
+      padding: 10px 14px;
+    }
+    .btn:hover{
+      transform: translateY(-1px);
+      background: rgba(255,255,255,.085);
+      border-color: rgba(255,255,255,.22);
+    }
+    .btn:disabled{
+      opacity:.45;
+      cursor:not-allowed;
+      transform:none;
+    }
+
+    .chips{ display:flex; gap:8px; flex-wrap: wrap; }
+    .chip{
+      cursor:pointer;
+      user-select:none;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: var(--muted);
+      font-size: 13px;
+      transition: transform .16s ease, background .2s ease, border-color .2s ease, color .2s ease;
+    }
+    .chip:hover{ transform: translateY(-1px); color: rgba(255,255,255,.88); }
+    .chip.active{
+      color: rgba(255,255,255,.92);
+      background: linear-gradient(90deg, rgba(109,94,247,.25), rgba(0,212,255,.18), rgba(46,242,161,.14));
+      border-color: rgba(0,212,255,.35);
+      box-shadow: 0 18px 40px rgba(0,0,0,.25);
+    }
+
+    /* Grid / cards */
+    main.wrap{ padding-top: 18px; }
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 980px){ .grid{ grid-template-columns: repeat(8, 1fr); } }
+    @media (max-width: 700px){
+      .grid{ grid-template-columns: repeat(4, 1fr); }
+      .input{ min-width: 100%; }
+      .controls{ gap: 10px; }
+      .row{ width: 100%; justify-content: space-between; }
+      .miniStats{ display:none; }
+    }
+
+    .card{
+      grid-column: span 4;
+      border-radius: var(--radius);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      box-shadow: var(--shadow);
+      transform: translateY(8px);
+      opacity: 0;
+      transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease, background .22s ease;
+      position: relative;
+      isolation: isolate;
+    }
+
+    /* subtle animated gradient sheen */
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-1px;
+      z-index:-1;
+      background: radial-gradient(600px 180px at var(--mx, 40%) var(--my, 20%),
+          rgba(0,212,255,.20), transparent 55%),
+        radial-gradient(520px 180px at 20% 110%,
+          rgba(255,79,216,.14), transparent 60%),
+        radial-gradient(520px 220px at 110% 10%,
+          rgba(109,94,247,.20), transparent 55%);
+      opacity:.9;
+      transition: opacity .25s ease;
+    }
+
+    .card.show{
+      opacity: 1;
+      transform: translateY(0);
+      animation: rise .55s cubic-bezier(.2,.9,.2,1) both;
+    }
+    @keyframes rise{
+      from{ opacity:0; transform: translateY(18px) scale(.985); filter: blur(2px); }
+      to{ opacity:1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    .card:hover{
+      transform: translateY(-6px);
+      border-color: rgba(0,212,255,.30);
+      box-shadow: 0 34px 90px rgba(0,0,0,.58);
+      background: rgba(255,255,255,.05);
+    }
+    .card:hover::before{ opacity: 1; }
+
+    .thumb{
+      height: 170px;
+      position: relative;
+      overflow:hidden;
+    }
+    .thumb::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.55));
+      pointer-events:none;
+    }
+    .thumb img{
+      width:100%;
+      height:100%;
+      object-fit: cover;
+      transform: scale(1.03);
+      filter: saturate(1.06) contrast(1.06);
+      transition: transform .7s cubic-bezier(.2,.9,.2,1);
+      display:block;
+    }
+    .card:hover .thumb img{ transform: scale(1.10); }
+
+    .tag{
+      position:absolute;
+      left: 12px;
+      top: 12px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(10,12,20,.35);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.30);
+    }
+
+    .content{ padding: 14px 14px 16px; }
+    .title{
+      margin:0 0 8px;
+      font-size: 16px;
+      line-height: 1.25;
+      letter-spacing: .15px;
+    }
+    .desc{
+      margin:0 0 12px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+      min-height: 40px;
+    }
+    .meta{
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap:10px;
+      font-size: 12px;
+      color: rgba(255,255,255,.68);
+    }
+    .meta .date{ display:inline-flex; gap:8px; align-items:center; }
+
+    .empty{
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: var(--radius);
+      border: 1px dashed rgba(255,255,255,.18);
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      display:none;
+    }
+    .empty.show{ display:block; }
+
+    .pager{
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      backdrop-filter: blur(12px);
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pager .info{ color: var(--muted); font-size: 13px; }
+    .pager .actions{ display:flex; gap: 10px; flex-wrap: wrap; }
+
+    footer{
+      margin-top: 30px;
+      text-align:center;
+      color: rgba(255,255,255,.55);
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="bg"></canvas>
+  <div class="fx"></div>
+
+  <header>
+    <div class="hero">
+      <div class="brand">
+        <div class="pill"><span class="spark"></span> Personal Blog</div>
+        <h1><span>Notes, builds, trips & tastes.</span></h1>
+        <p>Filter by category, search by title, and browse with smooth pagination. The background is a Three.js “aurora + particles” scene.</p>
+      </div>
+
+      <div class="miniStats">
+        <div class="stat">
+          <div class="k">Posts</div>
+          <div class="v" id="statPosts">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">Category</div>
+          <div class="v" id="statCat">All</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="row">
+        <input id="search" class="input" type="search" placeholder="Search titles…" autocomplete="off" />
+        <div class="chips" id="chips">
+          <div class="chip active" data-category="All">All</div>
+          <div class="chip" data-category="Tech">Tech</div>
+          <div class="chip" data-category="Travel">Travel</div>
+          <div class="chip" data-category="Food">Food</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <select id="perPage" class="select" aria-label="Posts per page">
+          <option value="6">6 / page</option>
+          <option value="9" selected>9 / page</option>
+          <option value="12">12 / page</option>
+        </select>
+
+        <select id="sort" class="select" aria-label="Sort order">
+          <option value="newest" selected>Newest</option>
+          <option value="oldest">Oldest</option>
+          <option value="title">Title (A–Z)</option>
+        </select>
+
+        <button id="clear" class="btn" type="button">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <div id="empty" class="empty">No posts match your filters. Try a different keyword or category.</div>
+
+      <div class="pager">
+        <div class="info" id="pageInfo"></div>
+        <div class="actions">
+          <button id="prev" class="btn" type="button">Prev</button>
+          <button id="next" class="btn" type="button">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>Muhammad Sufyan Jura</footer>
+  </main>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <script>
+    // ---------- Posts (demo data) ----------
+    const POSTS = [
+      { id:"p1", title:"Designing a Tiny JS Toolkit", category:"Tech",   date:"2026-02-18",
+        desc:"Small, composable helpers that keep your projects clean and fast.",
+        image:"https://images.unsplash.com/photo-1518779578993-ec3579fee39f?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p2", title:"Kyoto in Two Days (Calm Itinerary)", category:"Travel", date:"2026-02-11",
+        desc:"Shrines, streets, and stillness—plan a trip that feels un-rushed.",
+        image:"https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p3", title:"Chili Oil Noodles (Fast & Loud)", category:"Food", date:"2026-02-07",
+        desc:"Spicy, glossy, and customizable—my favorite quick bowl.",
+        image:"https://images.unsplash.com/photo-1526318896980-cf78c088247c?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p4", title:"Premium-feeling CSS Micro Interactions", category:"Tech", date:"2026-01-30",
+        desc:"Easing curves, depth, and subtle motion without visual noise.",
+        image:"https://images.unsplash.com/photo-1522542550221-31fd19575a2d?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p5", title:"Minimal Packing That Works", category:"Travel", date:"2026-01-22",
+        desc:"A short list that keeps you flexible and comfortable.",
+        image:"https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p6", title:"Crispy Roast Potatoes (No Guessing)", category:"Food", date:"2026-01-14",
+        desc:"Crunchy edges, fluffy centers—techniques that matter.",
+        image:"https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p7", title:"Three.js Backgrounds That Stay Subtle", category:"Tech", date:"2026-01-06",
+        desc:"Particles + aurora ribbons that don’t compete with your UI.",
+        image:"https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p8", title:"Street Food Rules (Confidence Edition)", category:"Travel", date:"2025-12-20",
+        desc:"How to pick stalls, avoid mistakes, and eat like a local.",
+        image:"https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p9", title:"Sourdough Without Spreadsheets", category:"Food", date:"2025-12-12",
+        desc:"A simplified schedule for consistent loaves.",
+        image:"https://images.unsplash.com/photo-1549931319-a545dcf3bc73?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p10", title:"Ship a Side Project in One Evening", category:"Tech", date:"2025-11-28",
+        desc:"Scope hard, build small, and finish strong.",
+        image:"https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p11", title:"Rainy-day Café Hopping", category:"Travel", date:"2025-11-03",
+        desc:"Slow travel is still travel—enjoy a city when it pours.",
+        image:"https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1400&q=70" },
+      { id:"p12", title:"Desserts in 5 Minutes (Realistic)", category:"Food", date:"2025-10-18",
+        desc:"Quick wins with minimal cleanup.",
+        image:"https://images.unsplash.com/photo-1505253716362-afaea1d3d1af?auto=format&fit=crop&w=1400&q=70" },
+    ];
+
+    // ---------- UI state ----------
+    const state = { category:"All", query:"", perPage:9, page:1, sort:"newest" };
+
+    // ---------- Elements ----------
+    const grid = document.getElementById("grid");
+    const empty = document.getElementById("empty");
+    const search = document.getElementById("search");
+    const perPage = document.getElementById("perPage");
+    const sort = document.getElementById("sort");
+    const chips = document.getElementById("chips");
+    const pageInfo = document.getElementById("pageInfo");
+    const prevBtn = document.getElementById("prev");
+    const nextBtn = document.getElementById("next");
+    const clearBtn = document.getElementById("clear");
+    const statPosts = document.getElementById("statPosts");
+    const statCat = document.getElementById("statCat");
+
+    // ---------- Helpers ----------
+    const normalize = (s) => (s || "").toString().trim().toLowerCase();
+    const byDateDesc = (a,b) => new Date(b.date) - new Date(a.date);
+    const byDateAsc  = (a,b) => new Date(a.date) - new Date(b.date);
+    const byTitle    = (a,b) => a.title.localeCompare(b.title);
+
+    function formatDate(iso){
+      const d = new Date(iso + "T00:00:00");
+      return d.toLocaleDateString(undefined, { year:"numeric", month:"short", day:"2-digit" });
+    }
+
+    function getFiltered(){
+      let list = [...POSTS];
+
+      if(state.category !== "All"){
+        list = list.filter(p => p.category === state.category);
+      }
+
+      const q = normalize(state.query);
+      if(q){
+        list = list.filter(p => normalize(p.title).includes(q));
+      }
+
+      if(state.sort === "newest") list.sort(byDateDesc);
+      if(state.sort === "oldest") list.sort(byDateAsc);
+      if(state.sort === "title")  list.sort(byTitle);
+
+      return list;
+    }
+
+    function paginate(list){
+      const total = list.length;
+      const pages = Math.max(1, Math.ceil(total / state.perPage));
+      const page = Math.min(state.page, pages);
+      const start = (page - 1) * state.perPage;
+      return { total, pages, page, slice: list.slice(start, start + state.perPage) };
+    }
+
+    function cardHTML(p){
+      return `
+        <article class="card" data-id="${p.id}">
+          <div class="thumb">
+            <img src="${p.image}" alt="${p.title}">
+            <div class="tag">${p.category}</div>
+          </div>
+          <div class="content">
+            <h3 class="title">${p.title}</h3>
+            <p class="desc">${p.desc}</p>
+            <div class="meta">
+              <span class="date">📅 ${formatDate(p.date)}</span>
+              <span>Open</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function attachCardSheenTracking(){
+      // Updates CSS vars for hover “sheen” based on pointer position
+      const cards = grid.querySelectorAll(".card");
+      cards.forEach(card => {
+        card.addEventListener("pointermove", (e) => {
+          const r = card.getBoundingClientRect();
+          const x = ((e.clientX - r.left) / r.width) * 100;
+          const y = ((e.clientY - r.top) / r.height) * 100;
+          card.style.setProperty("--mx", x.toFixed(2) + "%");
+          card.style.setProperty("--my", y.toFixed(2) + "%");
+        });
+      });
+    }
+
+    function render(){
+      const filtered = getFiltered();
+      const { total, pages, page, slice } = paginate(filtered);
+      state.page = page;
+
+      statPosts.textContent = String(POSTS.length);
+      statCat.textContent = state.category;
+
+      // Smooth content swap
+      grid.style.opacity = 0;
+      grid.style.transform = "translateY(8px)";
+      grid.style.transition = "opacity .18s ease, transform .18s ease";
+
+      window.setTimeout(() => {
+        grid.innerHTML = slice.map(cardHTML).join("");
+        empty.classList.toggle("show", total === 0);
+
+        const cards = Array.from(grid.querySelectorAll(".card"));
+        cards.forEach((c, i) => setTimeout(() => c.classList.add("show"), 55 * i));
+        attachCardSheenTracking();
+
+        pageInfo.textContent = total === 0
+          ? "0 results"
+          : `Showing ${(page - 1) * state.perPage + 1}–${Math.min(page * state.perPage, total)} of ${total} • Page ${page}/${pages}`;
+
+        prevBtn.disabled = (page <= 1) || (total === 0);
+        nextBtn.disabled = (page >= pages) || (total === 0);
+
+        grid.style.opacity = 1;
+        grid.style.transform = "translateY(0)";
+      }, 110);
+    }
+
+    // ---------- Events ----------
+    chips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if(!chip) return;
+      state.category = chip.dataset.category;
+      state.page = 1;
+
+      chips.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+
+      render();
+    });
+
+    search.addEventListener("input", () => {
+      state.query = search.value;
+      state.page = 1;
+      render();
+    });
+
+    perPage.addEventListener("change", () => {
+      state.perPage = Number(perPage.value);
+      state.page = 1;
+      render();
+    });
+
+    sort.addEventListener("change", () => {
+      state.sort = sort.value;
+      state.page = 1;
+      render();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      state.category = "All";
+      state.query = "";
+      state.page = 1;
+      state.sort = "newest";
+
+      search.value = "";
+      sort.value = "newest";
+      chips.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      chips.querySelector('[data-category="All"]').classList.add("active");
+
+      render();
+    });
+
+    prevBtn.addEventListener("click", () => {
+      state.page = Math.max(1, state.page - 1);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    nextBtn.addEventListener("click", () => {
+      state.page += 1;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    // ---------- Three.js “Aurora + Particles” background ----------
+    (function initThree(){
+      const canvas = document.getElementById("bg");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:"high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+      camera.position.set(0, 0.2, 7.2);
+
+      // Lighting (subtle, mostly for the aurora plane shading)
+      const ambient = new THREE.AmbientLight(0xffffff, 0.55);
+      scene.add(ambient);
+
+      // --- Particles (stars) ---
+      const starCount = 2200;
+      const starPos = new Float32Array(starCount * 3);
+      const starRand = new Float32Array(starCount);
+      for(let i=0;i<starCount;i++){
+        const i3 = i*3;
+        // wide spread behind content
+        starPos[i3+0] = (Math.random() - 0.5) * 42;
+        starPos[i3+1] = (Math.random() - 0.5) * 24;
+        starPos[i3+2] = -Math.random() * 60; // push into screen
+        starRand[i] = Math.random();
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute("aRand", new THREE.BufferAttribute(starRand, 1));
+
+      // Custom shader for twinkling points
+      const starMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: {
+          uTime: { value: 0 },
+          uColorA: { value: new THREE.Color("#7b6cff") },
+          uColorB: { value: new THREE.Color("#00d4ff") }
+        },
+        vertexShader: `
+          attribute float aRand;
+          uniform float uTime;
+          varying float vTw;
+          void main(){
+            vec3 p = position;
+            // gentle drift
+            p.x += sin(uTime*0.12 + aRand*6.2831) * 0.06;
+            p.y += cos(uTime*0.10 + aRand*6.2831) * 0.05;
+
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mv;
+
+            float size = mix(0.9, 2.2, aRand);
+            // shrink with distance
+            gl_PointSize = size * (140.0 / -mv.z);
+
+            vTw = 0.55 + 0.45 * sin(uTime*1.8 + aRand*12.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColorA;
+          uniform vec3 uColorB;
+          varying float vTw;
+          void main(){
+            vec2 uv = gl_PointCoord.xy - 0.5;
+            float d = length(uv);
+            float a = smoothstep(0.5, 0.0, d);
+
+            vec3 col = mix(uColorA, uColorB, vTw);
+            gl_FragColor = vec4(col, a * 0.55);
+          }
+        `
+      });
+
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      // --- Aurora ribbons (two additive planes with shader) ---
+      const auroraGeo = new THREE.PlaneGeometry(18, 10, 1, 1);
+      const auroraMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uIntensity: { value: 0.85 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main(){
+            vUv = uv;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv;
+          uniform float uTime;
+          uniform float uIntensity;
+
+          // simple 2D pseudo noise
+          float hash(vec2 p){
+            return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453123);
+          }
+          float noise(vec2 p){
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            float a = hash(i);
+            float b = hash(i + vec2(1.0,0.0));
+            float c = hash(i + vec2(0.0,1.0));
+            float d = hash(i + vec2(1.0,1.0));
+            vec2 u = f*f*(3.0-2.0*f);
+            return mix(a,b,u.x) + (c-a)*u.y*(1.0-u.x) + (d-b)*u.x*u.y;
+          }
+
+          void main(){
+            vec2 uv = vUv;
+            // shape: brighter near top band
+            float band = smoothstep(0.9, 0.15, uv.y);
+
+            float t = uTime * 0.15;
+            float n = 0.0;
+            n += noise(uv*3.0 + vec2(0.0, t));
+            n += 0.5*noise(uv*6.0 + vec2(2.0, -t*1.2));
+            n += 0.25*noise(uv*12.0 + vec2(-1.0, t*1.7));
+
+            // ribbon flow
+            float w = smoothstep(0.35, 1.0, n);
+            float alpha = band * w;
+
+            // color ramp (violet -> cyan -> green -> pink highlights)
+            vec3 c1 = vec3(0.43, 0.37, 0.97);
+            vec3 c2 = vec3(0.00, 0.83, 1.00);
+            vec3 c3 = vec3(0.18, 0.95, 0.63);
+            vec3 c4 = vec3(1.00, 0.31, 0.85);
+
+            float k = n;
+            vec3 col = mix(c1, c2, smoothstep(0.15, 0.55, k));
+            col = mix(col, c3, smoothstep(0.35, 0.85, k));
+            col = mix(col, c4, smoothstep(0.72, 0.98, k));
+
+            // vignette fade at edges
+            float edge = smoothstep(0.0, 0.15, uv.x) * smoothstep(0.0, 0.18, 1.0-uv.x);
+            alpha *= edge;
+
+            gl_FragColor = vec4(col, alpha * 0.55 * uIntensity);
+          }
+        `
+      });
+
+      const aurora1 = new THREE.Mesh(auroraGeo, auroraMat);
+      aurora1.position.set(0, 1.4, -9);
+      aurora1.rotation.x = -0.12;
+      scene.add(aurora1);
+
+      const aurora2 = new THREE.Mesh(auroraGeo, auroraMat.clone());
+      aurora2.material.uniforms.uIntensity.value = 0.55;
+      aurora2.position.set(0, 0.9, -12);
+      aurora2.rotation.x = -0.10;
+      aurora2.rotation.z = 0.10;
+      scene.add(aurora2);
+
+      // Interaction (parallax)
+      let tx = 0, ty = 0;
+      window.addEventListener("mousemove", (e) => {
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = (e.clientY / window.innerHeight) * 2 - 1;
+        tx = nx * 0.30;
+        ty = -ny * 0.22;
+      }, { passive:true });
+
+      // Resize
+      function resize(){
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener("resize", resize, { passive:true });
+      resize();
+
+      const clock = new THREE.Clock();
+
+      function animate(){
+        const t = clock.getElapsedTime();
+
+        starMat.uniforms.uTime.value = t;
+        aurora1.material.uniforms.uTime.value = t;
+        aurora2.material.uniforms.uTime.value = t * 1.12;
+
+        // Slow drift + parallax
+        stars.rotation.y = t * 0.02 + tx * 0.35;
+        stars.rotation.x = t * 0.01 + ty * 0.35;
+
+        aurora1.position.x = tx * 0.55;
+        aurora1.position.y = 1.4 + ty * 0.25;
+        aurora2.position.x = -tx * 0.45;
+        aurora2.position.y = 0.9 + ty * 0.20;
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    // ---------- Initial render ----------
+    render();
+  </script>
+</body>
+</html>
